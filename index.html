@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PJN Testing Team – Bug Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg:#0d1117;--surface:#161b22;--surface2:#1c2230;--border:#21282f;
+    --accent:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--purple:#a855f7;
+    --text:#e2e8f0;--dim:#718096;--mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;padding:24px}
+
+  /* LOGIN OVERLAY */
+  #loginOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+  .login-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:36px 40px;width:420px;max-width:95vw}
+  .login-box h2{font-size:18px;font-weight:700;color:#fff;margin-bottom:6px}
+  .login-box p{font-size:12px;color:var(--dim);margin-bottom:24px}
+  .form-group{margin-bottom:16px}
+  .form-group label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:var(--dim);margin-bottom:6px}
+  .form-group input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;padding:10px 14px;border-radius:8px;outline:none}
+  .form-group input:focus{border-color:var(--accent)}
+  .login-btn{width:100%;background:var(--accent);color:#fff;border:none;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;padding:12px;border-radius:8px;cursor:pointer;margin-top:8px}
+  .login-btn:hover{background:#2563eb}
+  .login-error{color:var(--red);font-size:12px;margin-top:8px;display:none}
+  .login-note{font-size:11px;color:var(--dim);margin-top:16px;line-height:1.5;border-top:1px solid var(--border);padding-top:12px}
+  .login-note a{color:var(--accent)}
+
+  /* HEADER */
+  header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+  .header-left h1{font-size:20px;font-weight:700;color:#fff}
+  .header-left p{font-size:12px;color:var(--dim);margin-top:3px}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .tag{background:rgba(59,130,246,0.12);color:var(--accent);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid rgba(59,130,246,0.25);letter-spacing:0.4px;text-transform:uppercase}
+  .tag.green{background:rgba(34,197,94,0.12);color:var(--green);border-color:rgba(34,197,94,0.25)}
+  .last-updated{font-size:11px;color:var(--dim)}
+
+  /* REFRESH BUTTON */
+  #refreshBtn{background:var(--accent);color:#fff;border:none;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background 0.2s}
+  #refreshBtn:hover{background:#2563eb}
+  #refreshBtn:disabled{background:#1c2230;color:var(--dim);cursor:not-allowed}
+  #refreshBtn .spin{display:inline-block;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #logoutBtn{background:transparent;color:var(--dim);border:1px solid var(--border);font-family:'Inter',sans-serif;font-size:12px;padding:7px 14px;border-radius:8px;cursor:pointer}
+  #logoutBtn:hover{border-color:var(--red);color:var(--red)}
+
+  /* LOADING */
+  #loadingBar{height:3px;background:var(--accent);width:0%;border-radius:2px;transition:width 0.3s;margin-bottom:20px}
+  #errorMsg{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;display:none}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:10px 10px 0 0}
+  .kpi.blue::before{background:var(--accent)}.kpi.green::before{background:var(--green)}
+  .kpi.amber::before{background:var(--amber)}.kpi.red::before{background:var(--red)}.kpi.purple::before{background:var(--purple)}
+  .kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--dim);font-weight:600}
+  .kpi-value{font-family:var(--mono);font-size:32px;font-weight:600;line-height:1.1;margin:5px 0 3px}
+  .kpi.blue .kpi-value{color:var(--accent)}.kpi.green .kpi-value{color:var(--green)}
+  .kpi.amber .kpi-value{color:var(--amber)}.kpi.red .kpi-value{color:var(--red)}.kpi.purple .kpi-value{color:var(--purple)}
+  .kpi-sub{font-size:11px;color:var(--dim)}
+
+  /* CHARTS */
+  .charts-row{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-bottom:12px}
+  .bottom-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+  .card-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+  .card-title .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0}
+  .card-title .dot.green{background:var(--green)}
+  .chart-legend{display:flex;gap:14px;margin-bottom:10px}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim)}
+  .legend-dot{width:9px;height:9px;border-radius:2px}
+  svg text{font-family:'Inter',sans-serif}
+
+  /* REPORTER BARS */
+  .reporter-bar{margin-bottom:10px}
+  .reporter-header{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px}
+  .bar-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:3px}
+
+  /* STATUS LIST */
+  .status-list{display:flex;flex-direction:column;gap:7px}
+  .status-row{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;border-radius:7px;border:1px solid var(--border)}
+  .status-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px}
+  .status-num{font-family:var(--mono);font-weight:600;font-size:15px}
+
+  /* WEEKLY SUMMARY */
+  .week-item{padding:7px 10px;border:1px solid var(--border);border-radius:7px;margin-bottom:6px;font-size:12px}
+
+  /* TABLE */
+  .filter-bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+  .filter-bar label{font-size:12px;color:var(--dim)}
+  .filter-bar select,.filter-bar input{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Inter',sans-serif;font-size:12px;padding:5px 10px;border-radius:6px;outline:none}
+  .filter-bar select:focus,.filter-bar input:focus{border-color:var(--accent)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:var(--dim);padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:8px 10px;font-size:12px;border-bottom:1px solid rgba(33,40,47,0.5);vertical-align:middle}
+  tr:hover td{background:rgba(255,255,255,0.02)}
+  .key-badge{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent)}
+  .summary-text{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pri{font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px}
+  .pri-Highest{background:rgba(239,68,68,0.2);color:#fc8181}
+  .pri-High{background:rgba(245,158,11,0.2);color:#fbbf24}
+  .pri-Medium{background:rgba(59,130,246,0.15);color:#60a5fa}
+  .pri-Low{background:rgba(74,85,104,0.3);color:#a0aec0}
+  .st{font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px}
+  .st-DONE{background:rgba(34,197,94,0.12);color:var(--green)}
+  .st-BLOCKED{background:rgba(239,68,68,0.12);color:var(--red)}
+  .st-CANCEL{background:rgba(74,85,104,0.15);color:#718096}
+  .st-QA{background:rgba(168,85,247,0.12);color:var(--purple)}
+  .st-INREVIEW{background:rgba(59,130,246,0.12);color:var(--accent)}
+  .st-ToDo{background:rgba(74,85,104,0.2);color:#a0aec0}
+  .reporter-chip{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--surface2);color:var(--dim)}
+  .table-footer{display:flex;justify-content:space-between;align-items:center;padding-top:10px;font-size:12px;color:var(--dim)}
+  .page-btn{background:var(--surface2);border:1px solid var(--border);color:var(--dim);font-size:12px;padding:4px 12px;border-radius:5px;cursor:pointer}
+  .page-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .page-btn:disabled{opacity:0.3;cursor:default}
+
+  @media(max-width:900px){
+    .kpi-grid{grid-template-columns:repeat(3,1fr)}
+    .charts-row,.bottom-row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2>🔐 Jira Login</h2>
+    <p>Enter your Atlassian credentials to load live bug data from Jira.</p>
+    <div class="form-group">
+      <label>Atlassian Email</label>
+      <input type="email" id="emailInput" placeholder="you@company.com">
+    </div>
+    <div class="form-group">
+      <label>API Token <span style="color:var(--dim);font-weight:400">(not your password)</span></label>
+      <input type="password" id="tokenInput" placeholder="Paste your Jira API token">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Connect to Jira →</button>
+    <div class="login-error" id="loginError">❌ Invalid credentials. Check your email and API token.</div>
+    <div class="login-note">
+      Get your API token: <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank">id.atlassian.com → Security → API Tokens</a><br>
+      Credentials are stored only in your browser session.
+    </div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="mainDash" style="display:none">
+  <div id="loadingBar"></div>
+  <div id="errorMsg"></div>
+
+  <header>
+    <div class="header-left">
+      <h1>PJN Testing Team — Bug Dashboard</h1>
+      <p>Project: PJNube &nbsp;·&nbsp; Reporters: Deva & Izwan &nbsp;·&nbsp; Live from Jira</p>
+    </div>
+    <div class="header-right">
+      <span class="tag" id="statusTag">● LIVE</span>
+      <span class="last-updated" id="lastUpdated">—</span>
+      <button id="refreshBtn" onclick="loadData()">⟳ Refresh</button>
+      <button id="logoutBtn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi blue"><div class="kpi-label">Total Reported</div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-sub">By testing team</div></div>
+    <div class="kpi green"><div class="kpi-label">Resolved</div><div class="kpi-value" id="kpiDone">—</div><div class="kpi-sub" id="kpiDonePct">—</div></div>
+    <div class="kpi amber"><div class="kpi-label">Open / Active</div><div class="kpi-value" id="kpiOpen">—</div><div class="kpi-sub">Not yet DONE</div></div>
+    <div class="kpi red"><div class="kpi-label">Blocked</div><div class="kpi-value" id="kpiBlocked">—</div><div class="kpi-sub">Needs attention</div></div>
+    <div class="kpi purple"><div class="kpi-label">Avg Fix Days</div><div class="kpi-value" id="kpiAvg">—</div><div class="kpi-sub">Resolved only</div></div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Week-on-Week: Reported vs Resolved</div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Reported</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Resolved</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Net Open</div>
+      </div>
+      <svg id="weeklyChart" width="100%" height="200" viewBox="0 0 700 200"></svg>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot green"></span>Status Breakdown</div>
+      <svg id="donutChart" width="100%" height="200" viewBox="0 0 320 200"></svg>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bottom-row">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>By Reporter</div>
+      <div id="reporterBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Status Count</div>
+      <div class="status-list" id="statusList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot green"></span>Weekly Summary</div>
+      <div id="weeklySummary"></div>
+    </div>
+  </div>
+
+  <!-- Bug Table -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>All Bugs — Testing Team</div>
+    <div class="filter-bar">
+      <label>Reporter:</label><select id="fReporter"><option value="">All</option></select>
+      <label>Status:</label><select id="fStatus"><option value="">All</option></select>
+      <label>Priority:</label><select id="fPriority"><option value="">All</option></select>
+      <input type="text" id="fSearch" placeholder="Search..." style="min-width:160px">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Key</th><th>Summary</th><th>Reporter</th><th>Priority</th>
+          <th>Status</th><th>Reported</th><th>Resolved</th><th>Days</th>
+        </tr></thead>
+        <tbody id="bugTableBody"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span id="tableInfo"></span>
+      <div style="display:flex;gap:6px">
+        <button class="page-btn" id="prevBtn" onclick="changePage(-1)">← Prev</button>
+        <button class="page-btn" id="nextBtn" onclick="changePage(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────────────────────────
+const JIRA_BASE = 'https://pjoshua.atlassian.net';
+const JQL = 'project=PJN AND issuetype=Bug AND reporter in ("Devaaprasad","Izwan Hamid") ORDER BY created ASC';
+const FIELDS = 'summary,status,reporter,priority,assignee,created,resolutiondate,labels,updated';
+const PAGE_SIZE = 15;
+
+let bugs = [];
+let filteredBugs = [];
+let currentPage = 1;
+let userEmail = '';
+let userToken = '';
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  userEmail = document.getElementById('emailInput').value.trim();
+  userToken = document.getElementById('tokenInput').value.trim();
+  if (!userEmail || !userToken) {
+    showLoginError('Please enter both email and API token.');
+    return;
+  }
+  const btn = document.querySelector('.login-btn');
+  btn.textContent = 'Connecting...';
+  btn.disabled = true;
+
+  // Test credentials
+  try {
+    const res = await fetchJira(`/rest/api/3/myself`);
+    if (res.ok) {
+      sessionStorage.setItem('jira_email', userEmail);
+      sessionStorage.setItem('jira_token', userToken);
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('mainDash').style.display = 'block';
+      await loadData();
+    } else {
+      showLoginError('Invalid credentials. Check your email and API token.');
+      btn.textContent = 'Connect to Jira →';
+      btn.disabled = false;
+    }
+  } catch(e) {
+    showLoginError('Connection failed. Check your internet connection.');
+    btn.textContent = 'Connect to Jira →';
+    btn.disabled = false;
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = '❌ ' + msg;
+  el.style.display = 'block';
+}
+
+function doLogout() {
+  sessionStorage.clear();
+  userEmail = '';
+  userToken = '';
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('mainDash').style.display = 'none';
+  document.getElementById('emailInput').value = '';
+  document.getElementById('tokenInput').value = '';
+  document.querySelector('.login-btn').textContent = 'Connect to Jira →';
+  document.querySelector('.login-btn').disabled = false;
+  document.getElementById('loginError').style.display = 'none';
+}
+
+// Check session storage on load
+window.onload = () => {
+  const e = sessionStorage.getItem('jira_email');
+  const t = sessionStorage.getItem('jira_token');
+  if (e && t) {
+    userEmail = e; userToken = t;
+    document.getElementById('emailInput').value = e;
+    document.getElementById('tokenInput').value = t;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainDash').style.display = 'block';
+    loadData();
+  }
+};
+
+// ── API FETCH ─────────────────────────────────────────────────────────────────
+async function fetchJira(path) {
+  const creds = btoa(`${userEmail}:${userToken}`);
+  return fetch(`${JIRA_BASE}${path}`, {
+    headers: {
+      'Authorization': `Basic ${creds}`,
+      'Accept': 'application/json'
+    }
+  });
+}
+
+// ── LOAD DATA ─────────────────────────────────────────────────────────────────
+async function loadData() {
+  const btn = document.getElementById('refreshBtn');
+  btn.innerHTML = '<span class="spin">⟳</span> Loading...';
+  btn.disabled = true;
+  setLoading(10);
+  hideError();
+
+  try {
+    const url = `/rest/api/3/search/jql?jql=${encodeURIComponent(JQL)}&fields=${encodeURIComponent(FIELDS)}&maxResults=100`;
+    setLoading(40);
+    const res = await fetchJira(url);
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        showError('Session expired. Please logout and login again.');
+      } else {
+        showError(`Jira API error: ${res.status} ${res.statusText}`);
+      }
+      btn.innerHTML = '⟳ Refresh'; btn.disabled = false;
+      setLoading(0);
+      return;
+    }
+
+    const data = await res.json();
+    setLoading(80);
+
+    bugs = data.issues.map(i => {
+      const f = i.fields;
+      const created = (f.created||'').slice(0,10);
+      const resolved = (f.resolutiondate||'').slice(0,10);
+      const days = created && resolved ? Math.round((new Date(resolved)-new Date(created))/(86400000)) : null;
+      return {
+        key: i.key,
+        summary: f.summary||'',
+        reporter: (f.reporter||{}).displayName||'',
+        status: (f.status||{}).name||'',
+        priority: (f.priority||{}).name||'',
+        assignee: (f.assignee||{}).displayName||'Unassigned',
+        labels: (f.labels||[]).join(', '),
+        created, resolved, days,
+        week: weekStart(created),
+        resolvedWeek: resolved ? weekStart(resolved) : null
+      };
+    });
+
+    setLoading(100);
+    renderAll();
+    document.getElementById('lastUpdated').textContent = 'Updated: ' + new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('statusTag').textContent = '● LIVE';
+    document.getElementById('statusTag').className = 'tag green';
+
+  } catch(e) {
+    showError('Network error: ' + e.message);
+  }
+
+  btn.innerHTML = '⟳ Refresh'; btn.disabled = false;
+  setTimeout(()=>setLoading(0), 500);
+}
+
+function weekStart(d) {
+  if (!d) return null;
+  const dt = new Date(d);
+  const day = dt.getDay();
+  const diff = (day === 0) ? -6 : 1 - day;
+  dt.setDate(dt.getDate() + diff);
+  return dt.toISOString().slice(0,10);
+}
+
+function setLoading(pct) {
+  document.getElementById('loadingBar').style.width = pct + '%';
+}
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+function hideError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderKPIs();
+  renderWeeklyChart();
+  renderDonut();
+  renderReporterBars();
+  renderStatusList();
+  renderWeeklySummary();
+  populateFilters();
+  applyFilters();
+}
+
+// ── KPIs ──────────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const total = bugs.length;
+  const done = bugs.filter(b=>b.status==='DONE').length;
+  const open = bugs.filter(b=>!['DONE','CANCEL'].includes(b.status)).length;
+  const blocked = bugs.filter(b=>b.status==='BLOCKED').length;
+  const fixTimes = bugs.filter(b=>b.days!==null).map(b=>b.days);
+  const avg = fixTimes.length ? (fixTimes.reduce((a,c)=>a+c,0)/fixTimes.length).toFixed(1) : '—';
+  document.getElementById('kpiTotal').textContent = total;
+  document.getElementById('kpiDone').textContent = done;
+  document.getElementById('kpiDonePct').textContent = total ? Math.round(done/total*100)+'% resolution rate' : '—';
+  document.getElementById('kpiOpen').textContent = open;
+  document.getElementById('kpiBlocked').textContent = blocked;
+  document.getElementById('kpiAvg').textContent = avg;
+}
+
+// ── WEEKLY CHART ──────────────────────────────────────────────────────────────
+function renderWeeklyChart() {
+  const allWeeks = [...new Set([...bugs.map(b=>b.week),...bugs.filter(b=>b.resolvedWeek).map(b=>b.resolvedWeek)])].filter(Boolean).sort();
+  const weekData = allWeeks.map(w=>({
+    w, label: new Date(w).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}),
+    reported: bugs.filter(b=>b.week===w).length,
+    resolved: bugs.filter(b=>b.resolvedWeek===w&&b.status==='DONE').length
+  }));
+  let cumOpen=0;
+  weekData.forEach(d=>{ cumOpen+=d.reported-d.resolved; d.netOpen=Math.max(0,cumOpen); });
+
+  const svg=document.getElementById('weeklyChart');
+  const W=700,H=200,pl=38,pr=10,pt=10,pb=34,iw=W-pl-pr,ih=H-pt-pb;
+  const n=weekData.length; if(!n){svg.innerHTML='';return;}
+  const maxVal=Math.max(...weekData.map(d=>Math.max(d.reported,d.resolved,d.netOpen||0)),1);
+  const bw=Math.floor(iw/n), bWidth=Math.max(6,Math.floor((bw-6)/2));
+  let html='';
+  for(let i=0;i<=4;i++){
+    const y=pt+ih-(i/4)*ih, val=Math.round((i/4)*maxVal);
+    html+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#21282f" stroke-width="1"/>`;
+    html+=`<text x="${pl-5}" y="${y+4}" fill="#4a5568" font-size="10" text-anchor="end">${val}</text>`;
+  }
+  weekData.forEach((d,i)=>{
+    const x=pl+i*bw;
+    const rH=Math.round((d.reported/maxVal)*ih), sH=Math.round((d.resolved/maxVal)*ih);
+    html+=`<rect x="${x+3}" y="${pt+ih-rH}" width="${bWidth}" height="${rH}" fill="#3b82f6" rx="2" opacity="0.85"/>`;
+    html+=`<rect x="${x+3+bWidth+2}" y="${pt+ih-sH}" width="${bWidth}" height="${sH}" fill="#22c55e" rx="2" opacity="0.85"/>`;
+    if(d.reported>0) html+=`<text x="${x+3+bWidth/2}" y="${pt+ih-rH-3}" fill="#60a5fa" font-size="9" text-anchor="middle" font-weight="600">${d.reported}</text>`;
+    if(d.resolved>0) html+=`<text x="${x+3+bWidth+2+bWidth/2}" y="${pt+ih-sH-3}" fill="#4ade80" font-size="9" text-anchor="middle" font-weight="600">${d.resolved}</text>`;
+    const dotX=x+bw/2, dotY=pt+ih-Math.round(((d.netOpen||0)/maxVal)*ih);
+    if(i>0){const prev=weekData[i-1],px=pl+(i-1)*bw+bw/2,py=pt+ih-Math.round(((prev.netOpen||0)/maxVal)*ih);html+=`<line x1="${px}" y1="${py}" x2="${dotX}" y2="${dotY}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,2"/>`;}
+    html+=`<circle cx="${dotX}" cy="${dotY}" r="3" fill="#f59e0b"/>`;
+    html+=`<text x="${x+bw/2}" y="${H-3}" fill="#4a5568" font-size="9" text-anchor="middle">${d.label}</text>`;
+  });
+  svg.innerHTML=html;
+}
+
+// ── DONUT CHART ───────────────────────────────────────────────────────────────
+function renderDonut() {
+  const svg=document.getElementById('donutChart');
+  const statusColors={'DONE':'#22c55e','To Do':'#718096','QA':'#a855f7','IN REVIEW':'#3b82f6','BLOCKED':'#ef4444','CANCEL':'#4a5568'};
+  const counts={};
+  bugs.forEach(b=>{ counts[b.status]=(counts[b.status]||0)+1; });
+  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const total=bugs.length; if(!total){svg.innerHTML='';return;}
+  const cx=100,cy=100,ro=72,ri=46;
+  let angle=-Math.PI/2, html='';
+  entries.forEach(([s,c])=>{
+    const slice=(c/total)*Math.PI*2;
+    const x1=cx+ro*Math.cos(angle),y1=cy+ro*Math.sin(angle);
+    const x2=cx+ro*Math.cos(angle+slice),y2=cy+ro*Math.sin(angle+slice);
+    const xi1=cx+ri*Math.cos(angle),yi1=cy+ri*Math.sin(angle);
+    const xi2=cx+ri*Math.cos(angle+slice),yi2=cy+ri*Math.sin(angle+slice);
+    const lg=slice>Math.PI?1:0;
+    const col=statusColors[s]||'#718096';
+    html+=`<path d="M${xi1},${yi1} L${x1},${y1} A${ro},${ro} 0 ${lg} 1 ${x2},${y2} L${xi2},${yi2} A${ri},${ri} 0 ${lg} 0 ${xi1},${yi1}" fill="${col}" opacity="0.9"/>`;
+    angle+=slice;
+  });
+  html+=`<text x="${cx}" y="${cy-5}" fill="#e2e8f0" font-size="22" font-weight="700" text-anchor="middle">${bugs.filter(b=>b.status==='DONE').length}</text>`;
+  html+=`<text x="${cx}" y="${cy+13}" fill="#4a5568" font-size="11" text-anchor="middle">resolved</text>`;
+  let ly=20;
+  entries.forEach(([s,c])=>{
+    const col=statusColors[s]||'#718096';
+    const pct=Math.round(c/total*100);
+    html+=`<rect x="195" y="${ly}" width="10" height="10" fill="${col}" rx="2"/>`;
+    html+=`<text x="210" y="${ly+9}" fill="#e2e8f0" font-size="12" font-weight="500">${s}</text>`;
+    html+=`<text x="310" y="${ly+9}" fill="${col}" font-size="12" font-weight="600" text-anchor="end">${c}</text>`;
+    html+=`<text x="315" y="${ly+9}" fill="#4a5568" font-size="10">${pct}%</text>`;
+    ly+=22;
+  });
+  svg.innerHTML=html;
+}
+
+// ── REPORTER BARS ─────────────────────────────────────────────────────────────
+function renderReporterBars() {
+  const reporters=[...new Set(bugs.map(b=>b.reporter))];
+  const maxC=Math.max(...reporters.map(r=>bugs.filter(b=>b.reporter===r).length));
+  const colors=['#3b82f6','#22c55e','#a855f7','#f59e0b'];
+  document.getElementById('reporterBars').innerHTML=reporters.map((r,i)=>{
+    const c=bugs.filter(b=>b.reporter===r).length;
+    const done=bugs.filter(b=>b.reporter===r&&b.status==='DONE').length;
+    const col=colors[i%colors.length];
+    return `<div class="reporter-bar">
+      <div class="reporter-header">
+        <span style="font-weight:500;color:var(--text);font-size:12px">${r}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:${col}">${c} bugs <span style="color:var(--dim)">(${done} fixed)</span></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/maxC*100)}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── STATUS LIST ───────────────────────────────────────────────────────────────
+function renderStatusList() {
+  const cfg={'DONE':['#22c55e','rgba(34,197,94,0.08)'],'BLOCKED':['#ef4444','rgba(239,68,68,0.08)'],'To Do':['#718096','rgba(74,85,104,0.1)'],'IN REVIEW':['#3b82f6','rgba(59,130,246,0.08)'],'QA':['#a855f7','rgba(168,85,247,0.08)'],'CANCEL':['#4a5568','rgba(74,85,104,0.06)']};
+  const counts={};
+  bugs.forEach(b=>{ counts[b.status]=(counts[b.status]||0)+1; });
+  const total=bugs.length;
+  document.getElementById('statusList').innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([s,c])=>{
+    const [col,bg]=cfg[s]||['#718096','rgba(74,85,104,0.08)'];
+    const pct=Math.round(c/total*100);
+    return `<div class="status-row" style="background:${bg}">
+      <span class="status-badge" style="background:${bg};color:${col};border:1px solid ${col}33">${s}</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:70px;height:4px;background:#21282f;border-radius:2px"><div style="width:${pct}%;height:100%;background:${col};border-radius:2px"></div></div>
+        <span class="status-num" style="color:${col}">${c}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── WEEKLY SUMMARY ────────────────────────────────────────────────────────────
+function renderWeeklySummary() {
+  const allWeeks=[...new Set(bugs.map(b=>b.week))].filter(Boolean).sort().slice(-6).reverse();
+  document.getElementById('weeklySummary').innerHTML=allWeeks.map((w,i)=>{
+    const rep=bugs.filter(b=>b.week===w).length;
+    const res=bugs.filter(b=>b.resolvedWeek===w&&b.status==='DONE').length;
+    const prev=allWeeks[i+1];
+    let trend='';
+    if(prev){
+      const prevRep=bugs.filter(b=>b.week===prev).length;
+      const diff=rep-prevRep;
+      if(diff>0) trend=`<span style="color:var(--red)">▲${diff}</span>`;
+      else if(diff<0) trend=`<span style="color:var(--green)">▼${Math.abs(diff)}</span>`;
+    }
+    const label=new Date(w).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    return `<div class="week-item" style="${i===0?'background:rgba(59,130,246,0.06);border-color:rgba(59,130,246,0.2)':''}">
+      <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+        <span style="font-weight:600;font-size:11px">Wk ${label}</span>
+        ${i===0?'<span style="font-size:10px;color:var(--accent);font-weight:600">LATEST</span>':''}
+      </div>
+      <span style="color:#60a5fa">+${rep} reported</span> · <span style="color:#4ade80">${res} resolved</span>${trend?' · '+trend:''}
+    </div>`;
+  }).join('');
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────────
+function populateFilters() {
+  ['fReporter','fStatus','fPriority'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const key=id.replace('f','').toLowerCase();
+    const field=key==='reporter'?'reporter':key==='status'?'status':'priority';
+    const current=sel.value;
+    sel.innerHTML='<option value="">All</option>';
+    [...new Set(bugs.map(b=>b[field]))].filter(Boolean).sort().forEach(v=>{
+      const o=document.createElement('option');
+      o.value=v; o.textContent=v;
+      if(v===current) o.selected=true;
+      sel.appendChild(o);
+    });
+  });
+}
+
+function applyFilters() {
+  const r=document.getElementById('fReporter').value;
+  const s=document.getElementById('fStatus').value;
+  const p=document.getElementById('fPriority').value;
+  const q=document.getElementById('fSearch').value.toLowerCase();
+  filteredBugs=bugs.filter(b=>{
+    if(r&&b.reporter!==r) return false;
+    if(s&&b.status!==s) return false;
+    if(p&&b.priority!==p) return false;
+    if(q&&!b.summary.toLowerCase().includes(q)&&!b.key.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  currentPage=1; renderTable();
+}
+
+function renderTable() {
+  const start=(currentPage-1)*PAGE_SIZE;
+  const page=filteredBugs.slice(start,start+PAGE_SIZE);
+  document.getElementById('bugTableBody').innerHTML=page.map(b=>{
+    const stKey=b.status.replace(/\s/g,'');
+    const dColor=b.days===null?'#4a5568':b.days>30?'#ef4444':b.days>14?'#f59e0b':'#22c55e';
+    return `<tr>
+      <td><span class="key-badge">${b.key}</span></td>
+      <td><span class="summary-text" title="${b.summary}">${b.summary}</span></td>
+      <td><span class="reporter-chip">${b.reporter}</span></td>
+      <td><span class="pri pri-${b.priority}">${b.priority}</span></td>
+      <td><span class="st st-${stKey}">${b.status}</span></td>
+      <td style="color:var(--dim);font-size:11px">${b.created}</td>
+      <td style="color:var(--dim);font-size:11px">${b.resolved||'—'}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:${dColor}">${b.days!==null?b.days+'d':'—'}</td>
+    </tr>`;
+  }).join('');
+  const tot=filteredBugs.length;
+  document.getElementById('tableInfo').textContent=`Showing ${start+1}–${Math.min(start+PAGE_SIZE,tot)} of ${tot}`;
+  document.getElementById('prevBtn').disabled=currentPage===1;
+  document.getElementById('nextBtn').disabled=start+PAGE_SIZE>=tot;
+}
+
+function changePage(dir){currentPage+=dir;renderTable();}
+
+['fReporter','fStatus','fPriority'].forEach(id=>document.getElementById(id).addEventListener('change',applyFilters));
+document.getElementById('fSearch').addEventListener('input',applyFilters);
+
+// Enter key on login
+document.getElementById('tokenInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('emailInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
